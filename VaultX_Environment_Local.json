@@ -1,0 +1,93 @@
+{
+  "id": "vaultx-env-local",
+  "name": "VaultX — Local",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000",
+      "type": "default",
+      "enabled": true,
+      "description": "VaultX API base URL for local development. API runs on port 4000; UI runs on port 3000."
+    },
+    {
+      "key": "uiUrl",
+      "value": "http://localhost:3000",
+      "type": "default",
+      "enabled": true,
+      "description": "VaultX UI base URL for local development."
+    },
+    {
+      "key": "userId",
+      "value": "user_001",
+      "type": "default",
+      "enabled": true,
+      "description": "Default user ID — Jordan Okafor (QA Engineer). Seed user with full wallet data."
+    },
+    {
+      "key": "userId2",
+      "value": "user_002",
+      "type": "default",
+      "enabled": true,
+      "description": "Secondary user ID — Priya Nair (QA Intern)."
+    },
+    {
+      "key": "walletId",
+      "value": "wallet_btc_001",
+      "type": "default",
+      "enabled": true,
+      "description": "Default wallet ID for path-variable requests. Update to wallet_eth_001, wallet_usdt_001, or wallet_sol_001 as needed."
+    },
+    {
+      "key": "transactionId",
+      "value": "tx001",
+      "type": "default",
+      "enabled": true,
+      "description": "Default transaction ID for path-variable requests. Update to match the transaction you want to GET / PATCH / DELETE."
+    },
+    {
+      "key": "userEmail",
+      "value": "qa@vaultx.io",
+      "type": "default",
+      "enabled": true,
+      "description": "Login email for Jordan Okafor (primary QA account)."
+    },
+    {
+      "key": "userPassword",
+      "value": "Test@1234",
+      "type": "default",
+      "enabled": true,
+      "description": "Login password for Jordan Okafor."
+    },
+    {
+      "key": "user2faCode",
+      "value": "482910",
+      "type": "default",
+      "enabled": true,
+      "description": "Hardcoded 2FA OTP for Jordan Okafor. This value never changes in the playground."
+    },
+    {
+      "key": "intern_email",
+      "value": "intern@vaultx.io",
+      "type": "default",
+      "enabled": true,
+      "description": "Login email for Priya Nair (intern account)."
+    },
+    {
+      "key": "intern_password",
+      "value": "Intern@99",
+      "type": "default",
+      "enabled": true,
+      "description": "Login password for Priya Nair."
+    },
+    {
+      "key": "intern_2fa",
+      "value": "773421",
+      "type": "default",
+      "enabled": true,
+      "description": "Hardcoded 2FA OTP for Priya Nair. This value never changes in the playground."
+    }
+  ],
+  "_postman_variable_scope": "environment",
+  "_postman_exported_at": "2026-04-01T00:00:00.000Z",
+  "_postman_exported_using": "Postman/11.0"
+}

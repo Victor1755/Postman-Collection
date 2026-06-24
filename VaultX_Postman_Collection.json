@@ -1,0 +1,684 @@
+{
+  "info": {
+    "_postman_id": "vaultx-api-collection-v1",
+    "name": "VaultX API Collection",
+    "description": "Complete REST API collection for VaultX — a fintech crypto wallet QA playground. Covers System endpoints, Users CRUD, Wallets CRUD, and Transactions CRUD.\n\n**How to use:**\n1. Import this collection and the VaultX Environment file into Postman.\n2. Select the environment (Local or Staging).\n3. Run `POST /api/reset` before any test suite to restore seed data.\n4. All WebSocket broadcast events are noted in request descriptions for UI sync verification.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [],
+  "item": [
+    {
+      "name": "System",
+      "description": "Health, snapshot, and reset endpoints. Call POST /api/reset in test teardown to restore seed data.",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "health"]
+            },
+            "description": "Returns server uptime and record counts. Use to verify the API service is running before executing test suites.\n\n**Expected:** 200 OK with uptime and counts object."
+          },
+          "response": [
+            {
+              "name": "200 OK — Health Check",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"status\": \"ok\",\n  \"uptime\": 3600,\n  \"counts\": {\n    \"users\": 2,\n    \"wallets\": 8,\n    \"transactions\": 10\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Snapshot",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/snapshot",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "snapshot"]
+            },
+            "description": "Returns the full current in-memory state including all users, wallets, and transactions. The UI calls this endpoint on login to hydrate the app state.\n\n**Expected:** 200 OK with full data snapshot."
+          },
+          "response": [
+            {
+              "name": "200 OK — Snapshot",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"users\": [],\n  \"wallets\": [],\n  \"transactions\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "Reset to Seed Data",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reset",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reset"]
+            },
+            "description": "Resets ALL in-memory data back to seed state. Broadcasts a `db:reset` WebSocket event to all connected clients.\n\n⚠️ **Use in Playwright `afterEach` / `afterAll` hooks** to ensure clean state between test runs.\n\n**Expected:** 200 OK with confirmation message."
+          },
+          "response": [
+            {
+              "name": "200 OK — Reset Success",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Database reset to seed state.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "description": "CRUD operations for VaultX user accounts.\n\n**Seed Users:**\n- `user_001` — Jordan Okafor (qa@vaultx.io)\n- `user_002` — Priya Nair (intern@vaultx.io)",
+      "item": [
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"]
+            },
+            "description": "Returns an array of all registered users. No WS event triggered.\n\n**Expected:** 200 OK with array of user objects."
+          },
+          "response": [
+            {
+              "name": "200 OK — All Users",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "[\n  {\n    \"id\": \"user_001\",\n    \"name\": \"Jordan Okafor\",\n    \"email\": \"qa@vaultx.io\",\n    \"role\": \"QA Engineer\"\n  },\n  {\n    \"id\": \"user_002\",\n    \"name\": \"Priya Nair\",\n    \"email\": \"intern@vaultx.io\",\n    \"role\": \"QA Intern\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}"]
+            },
+            "description": "Returns a single user by their ID. No WS event triggered.\n\n**Path variable:** `userId` — e.g. `user_001`\n\n**Expected:** 200 OK with user object, or 404 if not found."
+          },
+          "response": [
+            {
+              "name": "200 OK — User Found",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"id\": \"user_001\",\n  \"name\": \"Jordan Okafor\",\n  \"email\": \"qa@vaultx.io\",\n  \"role\": \"QA Engineer\"\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"error\": \"User not found.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newuser@vaultx.io\",\n  \"password\": \"SecurePass@123\",\n  \"name\": \"Test User\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"]
+            },
+            "description": "Creates a new user account. Broadcasts `user:created` WebSocket event.\n\n**Required body fields:** `email`, `password`, `name`\n\n**Expected:** 201 Created with the new user object."
+          },
+          "response": [
+            {
+              "name": "201 Created — User Created",
+              "status": "Created",
+              "code": 201,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"id\": \"user_003\",\n  \"name\": \"Test User\",\n  \"email\": \"newuser@vaultx.io\",\n  \"role\": \"QA Intern\"\n}"
+            },
+            {
+              "name": "400 Bad Request — Missing Fields",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"error\": \"email, password, and name are required.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jordan O. Updated\",\n  \"role\": \"Senior QA Engineer\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}"]
+            },
+            "description": "Partially updates a user. Broadcasts `user:updated` WebSocket event.\n\n**Path variable:** `userId`\n**Optional body fields:** `name`, `email`, `role`, `password` (any combination)\n\n**Expected:** 200 OK with the updated user object."
+          },
+          "response": [
+            {
+              "name": "200 OK — User Updated",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"id\": \"user_001\",\n  \"name\": \"Jordan O. Updated\",\n  \"email\": \"qa@vaultx.io\",\n  \"role\": \"Senior QA Engineer\"\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"error\": \"User not found.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}"]
+            },
+            "description": "Deletes a user by ID. Broadcasts `user:deleted` WebSocket event.\n\n**Path variable:** `userId`\n\n**Expected:** 200 OK with confirmation, or 404 if not found."
+          },
+          "response": [
+            {
+              "name": "200 OK — User Deleted",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"User user_001 deleted.\"\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"error\": \"User not found.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wallets",
+      "description": "CRUD operations for crypto wallets.\n\n**Seed Wallets (user_001 — Jordan Okafor):**\n- BTC · 0.84231 @ $62,480 = $52,627.53\n- ETH · 4.2091 @ $3,105 = $13,069.26\n- USDT · 2,450.00 @ $1.00 = $2,450.00\n- SOL · 18.55 @ $148 = $2,745.40",
+      "item": [
+        {
+          "name": "Get Wallets (by User)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/wallets?userId={{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "wallets"],
+              "query": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Filter wallets by owner user ID (e.g. user_001)"
+                }
+              ]
+            },
+            "description": "Returns all wallets, optionally filtered by `userId` query param. No WS event triggered.\n\n**Expected:** 200 OK with array of wallet objects."
+          },
+          "response": [
+            {
+              "name": "200 OK — Wallets for user_001",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "[\n  {\n    \"id\": \"wallet_btc_001\",\n    \"userId\": \"user_001\",\n    \"symbol\": \"BTC\",\n    \"name\": \"Bitcoin\",\n    \"balance\": 0.84231,\n    \"usdRate\": 62480\n  },\n  {\n    \"id\": \"wallet_eth_001\",\n    \"userId\": \"user_001\",\n    \"symbol\": \"ETH\",\n    \"name\": \"Ethereum\",\n    \"balance\": 4.2091,\n    \"usdRate\": 3105\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get Wallet by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/wallets/{{walletId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "wallets", "{{walletId}}"]
+            },
+            "description": "Returns a single wallet by its ID. No WS event triggered.\n\n**Path variable:** `walletId`\n\n**Expected:** 200 OK with wallet object, or 404 if not found."
+          },
+          "response": [
+            {
+              "name": "200 OK — Wallet Found",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"id\": \"wallet_btc_001\",\n  \"userId\": \"user_001\",\n  \"symbol\": \"BTC\",\n  \"name\": \"Bitcoin\",\n  \"balance\": 0.84231,\n  \"usdRate\": 62480\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"error\": \"Wallet not found.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Wallet",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"user_001\",\n  \"symbol\": \"ADA\",\n  \"name\": \"Cardano\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/wallets",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "wallets"]
+            },
+            "description": "Creates a new wallet for a user. Broadcasts `wallet:created` WebSocket event — the UI will reflect this in real time on the dashboard.\n\n**Required body fields:** `userId`, `symbol`, `name`\n\n**Expected:** 201 Created with the new wallet object."
+          },
+          "response": [
+            {
+              "name": "201 Created — Wallet Created",
+              "status": "Created",
+              "code": 201,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"id\": \"wallet_ada_001\",\n  \"userId\": \"user_001\",\n  \"symbol\": \"ADA\",\n  \"name\": \"Cardano\",\n  \"balance\": 0,\n  \"usdRate\": 0\n}"
+            },
+            {
+              "name": "400 Bad Request — Missing Fields",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"error\": \"userId, symbol, and name are required.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Wallet",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"balance\": 1.5,\n  \"usdRate\": 65000\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/wallets/{{walletId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "wallets", "{{walletId}}"]
+            },
+            "description": "Partially updates a wallet. Broadcasts `wallet:updated` WebSocket event — the dashboard balance will update in real time.\n\n**Path variable:** `walletId`\n**Optional body fields:** `balance`, `usdRate`, `name`, `color` (any combination)\n\n**Expected:** 200 OK with the updated wallet object."
+          },
+          "response": [
+            {
+              "name": "200 OK — Wallet Updated",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"id\": \"wallet_btc_001\",\n  \"userId\": \"user_001\",\n  \"symbol\": \"BTC\",\n  \"name\": \"Bitcoin\",\n  \"balance\": 1.5,\n  \"usdRate\": 65000\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"error\": \"Wallet not found.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete Wallet",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/wallets/{{walletId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "wallets", "{{walletId}}"]
+            },
+            "description": "Deletes a wallet by ID. Broadcasts `wallet:deleted` WebSocket event.\n\n**Path variable:** `walletId`\n\n**Expected:** 200 OK with confirmation, or 404 if not found."
+          },
+          "response": [
+            {
+              "name": "200 OK — Wallet Deleted",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Wallet wallet_btc_001 deleted.\"\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"error\": \"Wallet not found.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Transactions",
+      "description": "CRUD operations for crypto transactions.\n\nEvery mutation (POST, PATCH, DELETE) broadcasts a WebSocket event — verify that the Transaction History page and Dashboard Recent Activity update in real time without a page refresh.",
+      "item": [
+        {
+          "name": "Get Transactions (filtered)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions?userId={{userId}}&type=&status=&asset=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transactions"],
+              "query": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Filter by user ID (e.g. user_001)"
+                },
+                {
+                  "key": "type",
+                  "value": "",
+                  "description": "Filter by transaction type: send | receive"
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "description": "Filter by status: completed | pending | failed"
+                },
+                {
+                  "key": "asset",
+                  "value": "",
+                  "description": "Filter by asset symbol: BTC | ETH | USDT | SOL"
+                }
+              ]
+            },
+            "description": "Returns transactions with optional filters. All query params are optional and can be combined.\n\n**Expected:** 200 OK with filtered array of transaction objects."
+          },
+          "response": [
+            {
+              "name": "200 OK — Transactions",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "[\n  {\n    \"id\": \"tx001\",\n    \"userId\": \"user_001\",\n    \"type\": \"send\",\n    \"asset\": \"BTC\",\n    \"amount\": 0.05,\n    \"status\": \"completed\",\n    \"to\": \"bc1qxy2kgdygjrsqtzq2n0yrf249\",\n    \"note\": \"\",\n    \"createdAt\": \"2026-04-01T10:00:00Z\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get Transactions — Send Only",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions?userId={{userId}}&type=send",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transactions"],
+              "query": [
+                { "key": "userId", "value": "{{userId}}" },
+                { "key": "type", "value": "send" }
+              ]
+            },
+            "description": "Returns only `send` transactions for a user. Useful for verifying the History page `Type` filter."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Transactions — Pending Only",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions?userId={{userId}}&status=pending",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transactions"],
+              "query": [
+                { "key": "userId", "value": "{{userId}}" },
+                { "key": "status", "value": "pending" }
+              ]
+            },
+            "description": "Returns only `pending` transactions for a user. Useful for verifying the History page `Status` filter and the Pending count stat card."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Transactions — By Asset (BTC)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions?userId={{userId}}&asset=BTC",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transactions"],
+              "query": [
+                { "key": "userId", "value": "{{userId}}" },
+                { "key": "asset", "value": "BTC" }
+              ]
+            },
+            "description": "Returns only BTC transactions. Change `asset` to ETH, USDT, or SOL as needed. Useful for verifying the History page `Asset` filter."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Transaction by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions/{{transactionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transactions", "{{transactionId}}"]
+            },
+            "description": "Returns a single transaction by its ID. No WS event triggered.\n\n**Path variable:** `transactionId` — e.g. `tx001`\n\n**Expected:** 200 OK with transaction object, or 404 if not found."
+          },
+          "response": [
+            {
+              "name": "200 OK — Transaction Found",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"id\": \"tx001\",\n  \"userId\": \"user_001\",\n  \"type\": \"send\",\n  \"asset\": \"BTC\",\n  \"amount\": 0.05,\n  \"status\": \"completed\",\n  \"to\": \"bc1qxy2kgdygjrsqtzq2n0yrf249\",\n  \"note\": \"\",\n  \"createdAt\": \"2026-04-01T10:00:00Z\"\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"error\": \"Transaction not found.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Transaction — Send",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"user_001\",\n  \"type\": \"send\",\n  \"asset\": \"BTC\",\n  \"amount\": 0.01,\n  \"to\": \"bc1qxy2kgdygjrsqtzq2n0yrf249abc\",\n  \"note\": \"Payment for services\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transactions"]
+            },
+            "description": "Creates a new send transaction. Broadcasts `transaction:created` WebSocket event — the new transaction will appear in the History page and Recent Activity in real time.\n\n**Required body fields:** `userId`, `type`, `asset`, `amount`\n**Optional body fields:** `to` (recipient address), `note`\n\n**Expected:** 201 Created with the new transaction object."
+          },
+          "response": [
+            {
+              "name": "201 Created — Transaction Created",
+              "status": "Created",
+              "code": 201,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"id\": \"tx011\",\n  \"userId\": \"user_001\",\n  \"type\": \"send\",\n  \"asset\": \"BTC\",\n  \"amount\": 0.01,\n  \"status\": \"pending\",\n  \"to\": \"bc1qxy2kgdygjrsqtzq2n0yrf249abc\",\n  \"note\": \"Payment for services\",\n  \"createdAt\": \"2026-04-10T12:00:00Z\"\n}"
+            },
+            {
+              "name": "400 Bad Request — Missing Fields",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"error\": \"userId, type, asset, and amount are required.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Transaction — Receive",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"user_001\",\n  \"type\": \"receive\",\n  \"asset\": \"ETH\",\n  \"amount\": 0.5,\n  \"from\": \"0xABCDEF1234567890abcdef1234567890ABCDEF12\",\n  \"note\": \"Staking reward\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transactions"]
+            },
+            "description": "Creates a new receive transaction. Broadcasts `transaction:created` WebSocket event.\n\n**Required body fields:** `userId`, `type`, `asset`, `amount`\n**Optional body fields:** `from` (sender address), `note`\n\n**Expected:** 201 Created with the new transaction object."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Transaction",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\",\n  \"note\": \"Confirmed on-chain\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions/{{transactionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transactions", "{{transactionId}}"]
+            },
+            "description": "Partially updates a transaction. Broadcasts `transaction:updated` WebSocket event — the History page status badge will update in real time.\n\n**Path variable:** `transactionId`\n**Optional body fields:** `status`, `note`, `from`, `to` (any combination)\n\n**Status values:** `pending` | `completed` | `failed`\n\n**Expected:** 200 OK with the updated transaction object."
+          },
+          "response": [
+            {
+              "name": "200 OK — Transaction Updated",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"id\": \"tx001\",\n  \"userId\": \"user_001\",\n  \"type\": \"send\",\n  \"asset\": \"BTC\",\n  \"amount\": 0.05,\n  \"status\": \"completed\",\n  \"note\": \"Confirmed on-chain\",\n  \"createdAt\": \"2026-04-01T10:00:00Z\"\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"error\": \"Transaction not found.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Transaction — Mark Failed",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"failed\",\n  \"note\": \"Rejected by network\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions/{{transactionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transactions", "{{transactionId}}"]
+            },
+            "description": "Marks a transaction as failed. Broadcasts `transaction:updated` WebSocket event. Useful for testing the `failed` status badge in History."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Transaction",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions/{{transactionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transactions", "{{transactionId}}"]
+            },
+            "description": "Deletes a transaction by ID. Broadcasts `transaction:deleted` WebSocket event — the item will disappear from the History page in real time.\n\n**Path variable:** `transactionId`\n\n**Expected:** 200 OK with confirmation, or 404 if not found."
+          },
+          "response": [
+            {
+              "name": "200 OK — Transaction Deleted",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"message\": \"Transaction tx001 deleted.\"\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"error\": \"Transaction not found.\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
